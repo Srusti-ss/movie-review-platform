@@ -1,12 +1,9 @@
 {% extends 'main.html' %}
-<!--  -->
 {% load static %}
 
-<!--  -->
-{% block title %} Login - Movie Review Website{% endblock title %}
-<!--  -->
+{% block title %} Login - Movie Review Website {% endblock title %}
+
 {% block content %}
-<!--  -->
 <div class="flex items-center justify-center p-5">
   <main class="w-full flex md:w-1/2 lg:w-2/3 h-[80vh] shadow-md rounded-sm">
     <!-- Left -->
@@ -20,6 +17,16 @@
       id="right"
       class="w-full bg-white h-full rounded-sm lg:flex-1 lg:p-5 p-5 lg:rounded-r-sm"
     >
+      <!-- Display Messages -->
+      {% if messages %}
+        <ul>
+          {% for message in messages %}
+            <li>{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <!-- Login Form -->
       <form action="" method="post" class="flex flex-col p-5 gap-6 text-pred">
         <p>You are just a click away!</p>
         {% csrf_token %}
@@ -43,7 +50,7 @@
             class="text-gray-600 focus:outline-none border focus:border-pgreen font-normal w-full h-10 rounded pl-3"
           />
         </div>
-        <!-- Button -->
+        <!-- Submit Button -->
         <div class="w-full flex flex-col gap-3 justify-center items-center">
           <button
             type="submit"
@@ -53,13 +60,11 @@
           </button>
           <p>
             Don't have an account? &nbsp;
-            <a href="{% url 'register' %}" class="font-bold underline"
-              >Register</a
-            >
+            <a href="{% url 'register' %}" class="font-bold underline">Register</a>
           </p>
         </div>
       </form>
     </div>
   </main>
 </div>
-s {% endblock content %}
+{% endblock content %}

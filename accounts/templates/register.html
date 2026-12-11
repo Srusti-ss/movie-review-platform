@@ -1,9 +1,8 @@
 {% extends 'main.html' %}
-<!--  -->
+
 {% block title %} Register - Movie Review Website {% endblock title %}
-<!--  -->
+
 {% block content %}
-<!--  -->
 <div class="flex items-center justify-center">
   <main class="w-full lg:w-3/5 p-5">
     <form
@@ -16,7 +15,6 @@
       <p class="text-center font-semibold text-2xl text-pgreen">
         Create an account for free
       </p>
-      <!-- First name -->
       <div class="flex flex-col gap-2">
         <label for="firstname">First Name</label>
         <input
@@ -26,7 +24,6 @@
           class="text-white bg-pgray/50 focus:outline-none focus:border focus:border-pgreen font-normal w-full rounded border border-white/30 pl-3 h-10"
         />
       </div>
-      <!-- Last name -->
       <div class="flex flex-col gap-2">
         <label for="lastname">Last Name</label>
         <input
@@ -36,7 +33,6 @@
           class="text-white bg-pgray/50 focus:outline-none focus:border focus:border-pgreen font-normal w-full rounded border border-white/30 pl-3 h-10"
         />
       </div>
-      <!-- Username -->
       <div class="flex flex-col gap-2">
         <label for="username">Username</label>
         <input
@@ -46,7 +42,6 @@
           class="text-white bg-pgray/50 focus:outline-none focus:border focus:border-pgreen font-normal w-full rounded border border-white/30 pl-3 h-10"
         />
       </div>
-      <!-- Email -->
       <div class="flex flex-col gap-2">
         <label for="email">Email</label>
         <input
@@ -56,9 +51,8 @@
           class="text-white bg-pgray/50 focus:outline-none focus:border focus:border-pgreen font-normal w-full rounded border border-white/30 pl-3 h-10"
         />
       </div>
-      <!-- Password -->
       <div class="flex flex-col gap-2">
-        <label for="password">Passwword</label>
+        <label for="password">Password</label>
         <input
           type="password"
           name="password"
@@ -66,9 +60,8 @@
           class="text-white bg-pgray/50 focus:outline-none focus:border focus:border-pgreen font-normal w-full rounded border border-white/30 pl-3 h-10"
         />
       </div>
-      <!-- Password Repeat -->
       <div class="flex flex-col gap-2">
-        <label for="password2">Passwword</label>
+        <label for="password2">Confirm Password</label>
         <input
           type="password"
           name="password2"
@@ -76,7 +69,6 @@
           class="text-white bg-pgray/50 focus:outline-none focus:border focus:border-pgreen font-normal w-full rounded border border-white/30 pl-3 h-10"
         />
       </div>
-      <!-- Avatar -->
       <div class="flex flex-col gap-2">
         <label for="avatar">Profile Picture</label>
         <input
@@ -86,7 +78,6 @@
           class="text-white bg-pgray/50"
         />
       </div>
-      <!-- Submit and Reset -->
       <div class="flex gap-2">
         <button
           type="submit"
@@ -105,5 +96,4 @@
     </form>
   </main>
 </div>
-
 {% endblock content %}

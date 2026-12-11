@@ -9,6 +9,16 @@
     <link rel="stylesheet" href="{% static 'style.css' %}" />
   </head>
   <body class="bg-pgray min-h-screen {% block others %} {% endblock others %}">
+    {% if messages %}
+    <div class="message-area" style="background-color: white; padding: 15px; border-radius: 5px; margin: 10px 0;">
+      <ul>
+        {% for message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  
     {% block content %} {% endblock content %}
     <script src="{% static 'script.js' %}"></script>
   </body>

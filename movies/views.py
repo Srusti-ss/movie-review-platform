@@ -1,14 +1,21 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.utils.datastructures import MultiValueDictKeyError
+from django.contrib import messages
 from django.utils.text import slugify
+from django.core.exceptions import ValidationError
 from django.db.models import Avg
-
+from django.db.models.functions import Coalesce
 from accounts.models import UserProfile
 from movies.forms import CommentForm, MovieForm
 from movies.models import Comment, Movie, Rating
+from django.core.exceptions import ValidationError
+# Utility to fetch or create a user profile
+def get_or_create_user_profile(user):
+    profile, created = UserProfile.objects.get_or_create(person=user)
+    return profile
 
-# Create your views here.
+# Home page - List of movies
+
 def index(request):
     query = request.GET.get('q', '')
     sort = request.GET.get('sort', '')
@@ -20,136 +27,130 @@ def index(request):
         movies = movies.filter(category__icontains=category)
 
     if sort == 'popular':
-        movies = movies.annotate(avg_rating=Avg('ratings__rating')).order_by('-avg_rating')
-
+        # Use Coalesce to replace NULL avg_rating values with 0
+        movies = movies.annotate(avg_rating=Coalesce(Avg('ratings__rating'), 0)).order_by('-avg_rating')
     elif sort == 'latest':
         movies = movies.order_by('-created_at')
 
-    profile = UserProfile.objects.get(person=request.user)
-    return render(request, 'index.html', {
-        'movies': movies,
-        'profile': profile
-    })
+    context = {'movies': movies}
+
+    if request.user.is_authenticated:  # Add profile info for logged-in users
+        profile = get_or_create_user_profile(request.user)
+        context['profile'] = profile
+
+    return render(request, 'index.html', context)
+
 
 # Add a movie
 @login_required(login_url='login')
 def add_movie(request):
-    profile = UserProfile.objects.get(person=request.user)
-    if request.method == 'POST':
-        title = request.POST.get('title')
-        owner = request.user
-        try:
-            image = request.FILES['image']
-        except MultiValueDictKeyError:
-            image = None
-        producer = request.POST.get('producer')    
-        year = request.POST.get('year')    
-        category = request.POST.get('category')    
-        description = request.POST.get('description')  
-
-        movie = Movie(
-            title=title,
-            slug=slugify(title),
-            owner=owner,
-            image=image,
-            producer=producer,
-            year=year,
-            category=category,
-            description=description
-        ) 
-        movie.save()
-
-        rating = Rating(
-            movie=movie,
-            rating=float(1.00)
-        )
-
-        rating.save()
-
-        return redirect('home')
+    profile = get_or_create_user_profile(request.user)
     
+    if request.method == 'POST':
+        form = MovieForm(request.POST, request.FILES)
+        
+        if form.is_valid():
+            movie = form.save(commit=False)
+            movie.owner = request.user
+            movie.slug = slugify(movie.title)
+
+            # Check if a movie with the same title already exists
+            if Movie.objects.filter(title=movie.title, producer=movie.producer).exists():
+                form.add_error('title', 'A movie with this title and producer already exists.')  # Attach error to form
+                messages.error(request, "A movie with this title and producer already exists.")  # Flash message
+            else:
+                movie.save()
+                messages.success(request, "Movie added successfully!")
+                return redirect('home')
+    
+    else:
+        form = MovieForm()
+
     return render(request, 'add-movie.html', {
+        'form': form,
         'profile': profile
     })
 
-
+# Movie review page
 @login_required(login_url='login')
 def movie_review_page(request, slug, _id):
-    movie = Movie.objects.get(slug=slug, id=_id)
-    profile = UserProfile.objects.get(person=request.user)
-    comments = Comment.objects.filter(movie=movie)
+    movie = get_object_or_404(Movie, slug=slug, id=_id)
+    profile = get_or_create_user_profile(request.user)
+    comments = Comment.objects.filter(movie=movie).order_by('-created')
 
-    similar = Movie.objects.filter(category=movie.category)
-    similar_movies = similar.exclude(id=movie.id)
+    similar_movies = Movie.objects.filter(category=movie.category).exclude(id=movie.id)
 
-    # Creating a review
     if request.method == 'POST':
-        rating = request.POST.get('rating')
-        comment = request.POST.get('comment')
+        try:
+            rating = float(request.POST.get('rating', 0))
+            if not (1.00 <= rating <= 10.00):  # Validating rating range
+                rating = None
+        except ValueError:
+            rating = None
 
-        if comment.strip() != "":
-            rate = Rating(movie=movie, rating=rating)
-            rate.save()
-
-            # Create the comment
-            review = Comment(
+        comment = request.POST.get('comment', '').strip()
+        if comment and rating is not None:
+            rate = Rating.objects.create(movie=movie, rating=rating)
+            Comment.objects.create(
                 person=request.user,
                 movie=movie,
                 profile=profile,
                 comment=comment,
                 rate=rate
             )
+            return redirect('review', slug=movie.slug, _id=movie.id)
 
-            review.save()
-            return redirect('review', movie.slug, movie.id)
     return render(request, 'review.html', {
         "movie": movie,
-        'comments': comments,
-        "similar_movies": similar_movies
+        "comments": comments,
+        "similar_movies": similar_movies,
+        "profile": profile
     })
 
-
+# Update movie
 @login_required(login_url='login')
 def update_movie(request, movie_slug, movie_id):
-    movie = Movie.objects.get(slug=movie_slug, id=movie_id)
-    profile = UserProfile.objects.get(person=request.user)
+    movie = get_object_or_404(Movie, slug=movie_slug, id=movie_id)
+    profile = get_or_create_user_profile(request.user)
 
     if request.method == 'POST':
-        form = MovieForm(request.POST, instance=movie)
+        form = MovieForm(request.POST, request.FILES, instance=movie)
         if form.is_valid():
             form.save()
-            return redirect('review', movie.slug, movie.id)
+            return redirect('review', slug=movie.slug, _id=movie.id)
     else:
         form = MovieForm(instance=movie)
-    return render(request, 'update_movie.html', {
+
+        return render(request, 'update_movie.html', {
         'form': form,
         'movie': movie,
         'profile': profile
     })
 
+# Update comment
 @login_required(login_url='login')
 def update_comment(request, comment_id):
-    comment = Comment.objects.get(id=comment_id)
+    comment = get_object_or_404(Comment, id=comment_id)
     if request.method == "POST":
         form = CommentForm(request.POST, instance=comment)
         if form.is_valid():
             form.save()
-            return redirect('review', comment.movie.slug, comment.movie.id)
+            return redirect('review', slug=comment.movie.slug, _id=comment.movie.id)
     else:
         form = CommentForm(instance=comment)
-    return render(request, "update_comment.html", {
-        'form': form
-    })
 
+    return render(request, "update_comment.html", {'form': form})
 
+# Delete comment and associated rating
 @login_required(login_url='login')
 def delete_comment(request, comment_id):
-    comment = Comment.objects.get(id=comment_id)
+    comment = get_object_or_404(Comment, id=comment_id)
     if request.method == "POST":
-        comment.delete()
-        return redirect('review', comment.movie.slug, comment.movie.id)
-    else:
-        return render(request, "delete_comment.html", {
-        'comment': comment
-    })
-    
+        # Check if the comment is associated with a rating
+        if comment.rate:
+            comment.rate.delete()  # Delete the associated rating
+        comment.delete()  # Delete the comment
+        messages.error(request, "Comment and associated rating deleted successfully!")
+        return redirect('review', slug=comment.movie.slug, _id=comment.movie.id)
+
+    return render(request, "delete_comment.html", {'comment': comment})
